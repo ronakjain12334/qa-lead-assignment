@@ -138,6 +138,8 @@ def test_open_tab_opens_new_page(practice: PracticePage, context: BrowserContext
 def test_iframe_is_present_and_loaded(practice: PracticePage) -> None:
     expect(practice.iframe).to_be_visible()
 
-    frame = practice.page.frame(name="iframe-name")
+    # Resolve the frame from the element (waits for it) instead of racing page.frame().
+    frame = practice.iframe.element_handle().content_frame()
     assert frame is not None, "iframe not attached"
+    assert frame.name == "iframe-name"
     expect(practice.page.frame_locator("#courses-iframe").locator("body")).to_be_attached()
