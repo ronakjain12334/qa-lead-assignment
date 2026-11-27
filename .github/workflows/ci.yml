@@ -71,6 +71,16 @@ jobs:
           pip install -r requirements.txt
           python -m playwright install --with-deps chromium
       - run: pytest -m ui
+      - name: Surface UI failures as annotations
+        if: failure()
+        run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          for case in ET.parse("reports/junit.xml").iter("testcase"):
+              for f in list(case.findall("failure")) + list(case.findall("error")):
+                  msg = " ".join((f.get("message") or "").split())[:400]
+                  print(f"::error title={case.get('name')}::{msg}")
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
