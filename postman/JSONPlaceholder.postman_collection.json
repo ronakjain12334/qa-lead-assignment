@@ -1,0 +1,295 @@
+{
+  "info": {
+    "_postman_id": "f3f8b3cd-02a5-403a-a93c-08d4be7ddaae",
+    "name": "JSONPlaceholder - QA Lead Assignment",
+    "description": "Task 3: GET, POST and DELETE /posts with test scripts.\n\nRun in Postman (Collection Runner) or from the CLI:\n`npx newman run postman/JSONPlaceholder.postman_collection.json -e postman/JSONPlaceholder.postman_environment.json`",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Collection-level checks applied to every request",
+          "pm.test(\"[global] response time is below \" + pm.collectionVariables.get(\"maxResponseTimeMs\") + \" ms\", function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(Number(pm.collectionVariables.get(\"maxResponseTimeMs\")));",
+          "});",
+          "pm.test(\"[global] Content-Type is JSON\", function () {",
+          "    pm.response.to.have.header(\"Content-Type\");",
+          "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://jsonplaceholder.typicode.com"
+    },
+    {
+      "key": "maxResponseTimeMs",
+      "value": "2000"
+    },
+    {
+      "key": "postId",
+      "value": "1"
+    },
+    {
+      "key": "newTitle",
+      "value": ""
+    },
+    {
+      "key": "newBody",
+      "value": ""
+    },
+    {
+      "key": "newUserId",
+      "value": "1"
+    },
+    {
+      "key": "createdPostId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Posts",
+      "item": [
+        {
+          "name": "GET /posts - list all posts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const postSchema = {",
+                  "    type: \"array\",",
+                  "    minItems: 1,",
+                  "    items: {",
+                  "        type: \"object\",",
+                  "        required: [\"userId\", \"id\", \"title\", \"body\"],",
+                  "        additionalProperties: false,",
+                  "        properties: {",
+                  "            userId: { type: \"integer\", minimum: 1 },",
+                  "            id:     { type: \"integer\", minimum: 1 },",
+                  "            title:  { type: \"string\", minLength: 1 },",
+                  "            body:   { type: \"string\", minLength: 1 }",
+                  "        }",
+                  "    }",
+                  "};",
+                  "",
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const posts = pm.response.json();",
+                  "",
+                  "pm.test(\"Response is a non-empty array of 100 posts\", function () {",
+                  "    pm.expect(posts).to.be.an(\"array\").that.is.not.empty;",
+                  "    pm.expect(posts.length).to.eql(100);",
+                  "});",
+                  "",
+                  "pm.test(\"Every post has userId, id, title, body\", function () {",
+                  "    posts.forEach(function (post) {",
+                  "        pm.expect(post).to.include.all.keys(\"userId\", \"id\", \"title\", \"body\");",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Response matches the post JSON schema\", function () {",
+                  "    pm.response.to.have.jsonSchema(postSchema);",
+                  "});",
+                  "",
+                  "pm.test(\"Post ids are unique\", function () {",
+                  "    const ids = posts.map(p => p.id);",
+                  "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+                  "});",
+                  "",
+                  "// Chain: pick an existing id for the DELETE request",
+                  "pm.collectionVariables.set(\"postId\", posts[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ]
+            },
+            "description": "Validates status 200, keys, JSON schema and unique ids."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /posts - create a post",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Unique, traceable test data per run",
+                  "const runId = Date.now();",
+                  "pm.collectionVariables.set(\"newTitle\", \"QA Lead assignment \" + runId);",
+                  "pm.collectionVariables.set(\"newBody\", \"Created by Postman at \" + new Date(runId).toISOString());",
+                  "pm.collectionVariables.set(\"newUserId\", 1);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const created = pm.response.json();",
+                  "const sent = JSON.parse(pm.request.body.raw);",
+                  "",
+                  "pm.test(\"Response title matches request title\", function () {",
+                  "    pm.expect(created.title).to.eql(sent.title);",
+                  "    pm.expect(created.title).to.eql(pm.collectionVariables.get(\"newTitle\"));",
+                  "});",
+                  "",
+                  "pm.test(\"Response body matches request body\", function () {",
+                  "    pm.expect(created.body).to.eql(sent.body);",
+                  "    pm.expect(created.body).to.eql(pm.collectionVariables.get(\"newBody\"));",
+                  "});",
+                  "",
+                  "pm.test(\"Response userId matches and a numeric id was assigned\", function () {",
+                  "    pm.expect(created.userId).to.eql(sent.userId);",
+                  "    pm.expect(created.id).to.be.a(\"number\");",
+                  "});",
+                  "",
+                  "// JSONPlaceholder fakes writes: the new id (101) is never persisted,",
+                  "// so the DELETE request targets an existing id captured from GET /posts.",
+                  "pm.collectionVariables.set(\"createdPostId\", created.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json; charset=UTF-8"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/posts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ]
+            },
+            "description": "Creates a post and verifies the response echoes the same title/body.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"{{newTitle}}\",\n    \"body\": \"{{newBody}}\",\n    \"userId\": {{newUserId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /posts/{id} - delete a post",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});",
+                  "",
+                  "pm.test(\"Body is empty (204) or an empty object (200)\", function () {",
+                  "    if (pm.response.code === 204) {",
+                  "        pm.expect(pm.response.text()).to.be.empty;",
+                  "    } else {",
+                  "        pm.expect(pm.response.json()).to.eql({});",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            },
+            "description": "Verifies status 200 or 204."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Negative",
+      "item": [
+        {
+          "name": "GET /posts/{invalid id} - 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404 for a non-existent post\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Body is an empty object\", function () {",
+                  "    pm.expect(pm.response.json()).to.eql({});",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/99999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "99999"
+              ]
+            },
+            "description": "Non-existent resource returns 404."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
