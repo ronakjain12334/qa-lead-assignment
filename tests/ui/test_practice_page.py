@@ -141,5 +141,5 @@ def test_iframe_is_present_and_loaded(practice: PracticePage) -> None:
     # Resolve the frame from the element (waits for it) instead of racing page.frame().
     frame = practice.iframe.element_handle().content_frame()
     assert frame is not None, "iframe not attached"
-    assert frame.name == "iframe-name"
+    expect(practice.iframe).to_have_attribute("name", "iframe-name")
     expect(practice.page.frame_locator("#courses-iframe").locator("body")).to_be_attached()
